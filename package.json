@@ -1,0 +1,65 @@
+{
+  "name": "@local/dsh-tool-budget",
+  "version": "0.1.2",
+  "private": true,
+  "type": "module",
+  "description": "Progressive Native-tool disclosure and immediate text-result pruning for DeepSeek Harness, with original-result recovery.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaofang1998/dsh-tool-budget.git"
+  },
+  "homepage": "https://github.com/xiaofang1998/dsh-tool-budget#readme",
+  "bugs": {
+    "url": "https://github.com/xiaofang1998/dsh-tool-budget/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "tools",
+    "context"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1",
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.2.1 <5.0.0",
+    "@deepseek-ai/dsh": "^0.4.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/dsh": { "optional": true }
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.js",
+    "verify:runtime": "node harness/run.mjs",
+    "verify:ptc": "node harness/run-ptc.mjs",
+    "bench:compare": "node bench/compare.mjs",
+    "bench:catalog": "node bench/catalog.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "test",
+    "test-utils",
+    "harness",
+    "bench",
+    "examples",
+    "results"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

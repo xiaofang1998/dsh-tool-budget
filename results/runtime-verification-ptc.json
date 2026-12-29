@@ -1,0 +1,51 @@
+{
+  "kind": "real-runtime",
+  "scenario": "ptc",
+  "version": "dsh 0.4.0-rc.1 (bundled headless profile)",
+  "plugin": "@local/dsh-tool-budget",
+  "home": "<TEMP>/dsh-tool-budget-home",
+  "profile": "<TEMP>/dsh-tool-budget-home/profiles/headless",
+  "patchPath": "<TEMP>/dsh-tool-budget-harness/overlay.yml",
+  "exit": 0,
+  "signal": null,
+  "elapsedMs": 2076,
+  "assertions": "pass",
+  "failures": [],
+  "report": {
+    "requests": [
+      {
+        "index": 0,
+        "tools": [
+          "run_code"
+        ],
+        "hasDisclosurePrompt": false,
+        "hasCatalogEntry": false,
+        "catalogLines": [
+          "- Call tools as `await tools.name(args)` — quoted access for exotic names: `tools[\"my-tool\"](args)`. Every call resolves to its declared value, which may be an Image. Tool arguments must be lossless JSON.",
+          "- A FAILED tool call rejects with `ToolCallError`, whose `toolName` identifies the failed tool and whose `message` is human-readable — `try/catch` it to handle and continue.",
+          "- Independent read-only calls MAY overlap under `Promise.all` (safe calls run concurrently; mutating calls run alone, in submission order). Sequence dependent work with `await`.",
+          "- Show selected values and images with `inspect(...values)`; every other intermediate result stays out of the conversation, so extract just what you need.",
+          "- Inspecting a tool result directly shows the text that tool call returns; for example, `inspect(await tools.read({ file_path: 'README.md' }))` prints its line-numbered content."
+        ],
+        "restoreMarker": false,
+        "serializedLength": 31609
+      }
+    ],
+    "results": [
+      {
+        "ptc": true,
+        "tools": [
+          "run_code"
+        ]
+      }
+    ],
+    "failures": [],
+    "startedAt": "2026-12-29T03:52:11.907Z",
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "finishedAt": "2026-12-29T03:52:12.051Z"
+  },
+  "stdoutTail": "PTC_DONE",
+  "stderrTail": ""
+}

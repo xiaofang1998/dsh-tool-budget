@@ -1,0 +1,11 @@
+{
+  "name": "@local/dsh-tool-budget-harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scripted mock LLM and synthetic tools for the isolated dsh-tool-budget runtime check.",
+  "exports": {
+    ".": "./plugin.mjs",
+    "./package.json": "./package.json"
+  }
+}

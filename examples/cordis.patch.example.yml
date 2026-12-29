@@ -1,0 +1,40 @@
+# Example row for a DSH profile's cordis.patch.yml.
+# Add this after installing/linking @local/dsh-tool-budget into the profile.
+# Every key shown here is optional; omitted keys keep the defaults in README.
+- id: tool-budget
+  name: '@local/dsh-tool-budget'
+  config:
+    enabled: true
+    disclosure_enabled: true
+    pruning_enabled: true
+    mode: auto
+    max_catalog_chars: 3000
+    max_catalog_line_params: 8
+    max_promoted_tools: 6
+    promote_scope: turn
+    allow_implicit_describe: false
+    result_max_chars: 8000
+    result_max_chars_by_tool:
+      pwsh: 6000
+      bash: 6000
+      # Remove the default skip for one tool only when its own paging is acceptable to lose:
+      # read: 8000
+    retention_hours: 72
+    log_stats: false
+    resident_tools:
+      - pwsh
+      - bash
+      - read
+      - write
+      - edit
+      - apply_patch
+      - glob
+      - grep
+      - ask_user_question
+    always_full_schema_tools: []
+    priority_tools: []
+    max_describe_chars: 16000
+    promote_ttl_minutes: 15
+    storage_dir: null
+    max_snapshot_bytes: 8388608
+    max_retention_bytes: 67108864

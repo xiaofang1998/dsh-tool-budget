@@ -1,0 +1,62 @@
+{
+  "scope": "DSH headless, synthetic-mock. One 20,000-character result, same cold tool repeated. Measurements include the request after 2 calls (short) and after 10 calls (long). No recovery requested. UTF-16 length of serialized messages plus tool definitions, not tokens. Times are for full scenario including startup.",
+  "originalHarness": "pass",
+  "rows": [
+    {
+      "group": "off",
+      "requests": 4,
+      "toolsFirst": 25,
+      "firstSchemaChars": 18403,
+      "firstTotalChars": 27158,
+      "largeOutputChars": 20000,
+      "restoreAdvertised": false,
+      "restoreDeclared": false,
+      "totalChars": 171164,
+      "longRequests": 12,
+      "longTotalChars": 582262,
+      "elapsedMs": 2164
+    },
+    {
+      "group": "disclosure",
+      "requests": 5,
+      "toolsFirst": 10,
+      "firstSchemaChars": 10315,
+      "firstTotalChars": 19453,
+      "largeOutputChars": 20000,
+      "restoreAdvertised": false,
+      "restoreDeclared": false,
+      "totalChars": 186444,
+      "longRequests": 13,
+      "longTotalChars": 552532,
+      "elapsedMs": 2227
+    },
+    {
+      "group": "pruning",
+      "requests": 4,
+      "toolsFirst": 26,
+      "firstSchemaChars": 19070,
+      "firstTotalChars": 27825,
+      "largeOutputChars": 8000,
+      "restoreAdvertised": true,
+      "restoreDeclared": true,
+      "totalChars": 137850,
+      "longRequests": 12,
+      "longTotalChars": 458332,
+      "elapsedMs": 2763
+    },
+    {
+      "group": "both",
+      "requests": 5,
+      "toolsFirst": 11,
+      "firstSchemaChars": 10982,
+      "firstTotalChars": 20221,
+      "largeOutputChars": 8000,
+      "restoreAdvertised": true,
+      "restoreDeclared": true,
+      "totalChars": 142611,
+      "longRequests": 13,
+      "longTotalChars": 419699,
+      "elapsedMs": 2786
+    }
+  ]
+}

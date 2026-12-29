@@ -1,0 +1,5 @@
+# Bundle patch for @local/dsh-tool-budget.
+# One row only; the plugin reads its settings from the same entry's `config`.
+- insert:
+    - id: tool-budget
+      name: '@local/dsh-tool-budget'

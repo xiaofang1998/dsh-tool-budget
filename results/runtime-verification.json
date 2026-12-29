@@ -1,0 +1,228 @@
+{
+  "kind": "real-runtime",
+  "scenario": "scripted",
+  "version": "dsh 0.4.0-rc.1 (bundled headless profile)",
+  "plugin": "@local/dsh-tool-budget",
+  "home": "<TEMP>/dsh-tool-budget-home",
+  "profile": "<TEMP>/dsh-tool-budget-home/profiles/headless",
+  "patchPath": "<TEMP>/dsh-tool-budget-harness/overlay.yml",
+  "exit": 0,
+  "signal": null,
+  "elapsedMs": 2097,
+  "assertions": "pass",
+  "failures": [],
+  "report": {
+    "requests": [
+      {
+        "index": 0,
+        "tools": [
+          "apply_patch",
+          "edit",
+          "glob",
+          "grep",
+          "read",
+          "synthetic_large",
+          "tool_budget",
+          "tool_budget_restore",
+          "web_fetch",
+          "write"
+        ],
+        "hasDisclosurePrompt": true,
+        "hasCatalogEntry": true,
+        "catalogLines": [
+          "- create_goal(objective*:string,max_goal_rounds?:number)",
+          "- get_goal()",
+          "- job_kill(job_id*:string,reason?:string)",
+          "- job_list()",
+          "- job_output(job_id*:string,wait?:boolean,timeout_ms?:number)",
+          "- list_agents()",
+          "- pwsh(description*:string,command*:string,timeoutMs?:number,workdir?:string,run_in_background?:boolean,sandbox_permissions?:enum,justification?:string)",
+          "- read_image(file_path*:string)",
+          "- send_message(agent*:string,message*:string)",
+          "- skill(name*:string)",
+          "- subagent(description*:string,name?:string,prompt*:string)",
+          "- subagent_fork(description*:string,name?:string,prompt*:string)",
+          "- synthetic_hidden_a()",
+          "- synthetic_hidden_b()",
+          "- todo_write(todos*:array<object>)",
+          "- update_goal(goal_id*:string,revision*:number,action*:enum,objective?:string,max_goal_rounds?:number,blocked_reason?:string)",
+          "- wait_agent(timeout_ms?:integer)"
+        ],
+        "restoreMarker": false,
+        "serializedLength": 9267
+      },
+      {
+        "index": 1,
+        "tools": [
+          "apply_patch",
+          "edit",
+          "glob",
+          "grep",
+          "read",
+          "synthetic_large",
+          "tool_budget",
+          "tool_budget_restore",
+          "web_fetch",
+          "write"
+        ],
+        "hasDisclosurePrompt": true,
+        "hasCatalogEntry": true,
+        "catalogLines": [
+          "- create_goal(objective*:string,max_goal_rounds?:number)",
+          "- get_goal()",
+          "- job_kill(job_id*:string,reason?:string)",
+          "- job_list()",
+          "- job_output(job_id*:string,wait?:boolean,timeout_ms?:number)",
+          "- list_agents()",
+          "- pwsh(description*:string,command*:string,timeoutMs?:number,workdir?:string,run_in_background?:boolean,sandbox_permissions?:enum,justification?:string)",
+          "- read_image(file_path*:string)",
+          "- send_message(agent*:string,message*:string)",
+          "- skill(name*:string)",
+          "- subagent(description*:string,name?:string,prompt*:string)",
+          "- subagent_fork(description*:string,name?:string,prompt*:string)",
+          "- synthetic_hidden_a()",
+          "- synthetic_hidden_b()",
+          "- todo_write(todos*:array<object>)",
+          "- update_goal(goal_id*:string,revision*:number,action*:enum,objective?:string,max_goal_rounds?:number,blocked_reason?:string)",
+          "- wait_agent(timeout_ms?:integer)"
+        ],
+        "restoreMarker": true,
+        "serializedLength": 13698,
+        "snapshotId": "99f724f7ad2d8d8a37da2aa1"
+      },
+      {
+        "index": 2,
+        "tools": [
+          "apply_patch",
+          "edit",
+          "glob",
+          "grep",
+          "read",
+          "synthetic_large",
+          "tool_budget",
+          "tool_budget_restore",
+          "web_fetch",
+          "write"
+        ],
+        "hasDisclosurePrompt": true,
+        "hasCatalogEntry": true,
+        "catalogLines": [
+          "- create_goal(objective*:string,max_goal_rounds?:number)",
+          "- get_goal()",
+          "- job_kill(job_id*:string,reason?:string)",
+          "- job_list()",
+          "- job_output(job_id*:string,wait?:boolean,timeout_ms?:number)",
+          "- list_agents()",
+          "- pwsh(description*:string,command*:string,timeoutMs?:number,workdir?:string,run_in_background?:boolean,sandbox_permissions?:enum,justification?:string)",
+          "- read_image(file_path*:string)",
+          "- send_message(agent*:string,message*:string)",
+          "- skill(name*:string)",
+          "- subagent(description*:string,name?:string,prompt*:string)",
+          "- subagent_fork(description*:string,name?:string,prompt*:string)",
+          "- synthetic_hidden_a()",
+          "- synthetic_hidden_b()",
+          "- todo_write(todos*:array<object>)",
+          "- update_goal(goal_id*:string,revision*:number,action*:enum,objective?:string,max_goal_rounds?:number,blocked_reason?:string)",
+          "- wait_agent(timeout_ms?:integer)"
+        ],
+        "restoreMarker": true,
+        "serializedLength": 34311
+      },
+      {
+        "index": 3,
+        "tools": [
+          "apply_patch",
+          "edit",
+          "glob",
+          "grep",
+          "read",
+          "synthetic_hidden_a",
+          "synthetic_large",
+          "tool_budget",
+          "tool_budget_restore",
+          "web_fetch",
+          "write"
+        ],
+        "hasDisclosurePrompt": true,
+        "hasCatalogEntry": true,
+        "catalogLines": [
+          "- create_goal(objective*:string,max_goal_rounds?:number)",
+          "- get_goal()",
+          "- job_kill(job_id*:string,reason?:string)",
+          "- job_list()",
+          "- job_output(job_id*:string,wait?:boolean,timeout_ms?:number)",
+          "- list_agents()",
+          "- pwsh(description*:string,command*:string,timeoutMs?:number,workdir?:string,run_in_background?:boolean,sandbox_permissions?:enum,justification?:string)",
+          "- read_image(file_path*:string)",
+          "- send_message(agent*:string,message*:string)",
+          "- skill(name*:string)",
+          "- subagent(description*:string,name?:string,prompt*:string)",
+          "- subagent_fork(description*:string,name?:string,prompt*:string)",
+          "- synthetic_hidden_b()",
+          "- todo_write(todos*:array<object>)",
+          "- update_goal(goal_id*:string,revision*:number,action*:enum,objective?:string,max_goal_rounds?:number,blocked_reason?:string)",
+          "- wait_agent(timeout_ms?:integer)"
+        ],
+        "restoreMarker": true,
+        "serializedLength": 36803
+      },
+      {
+        "index": 4,
+        "tools": [
+          "apply_patch",
+          "edit",
+          "glob",
+          "grep",
+          "read",
+          "synthetic_large",
+          "tool_budget",
+          "tool_budget_restore",
+          "write"
+        ],
+        "hasDisclosurePrompt": true,
+        "hasCatalogEntry": true,
+        "catalogLines": [
+          "- create_goal(objective*:string,max_goal_rounds?:number)",
+          "- get_goal()",
+          "- job_kill(job_id*:string,reason?:string)",
+          "- job_list()",
+          "- job_output(job_id*:string,wait?:boolean,timeout_ms?:number)",
+          "- list_agents()",
+          "- pwsh(description*:string,command*:string,timeoutMs?:number,workdir?:string,run_in_background?:boolean,sandbox_permissions?:enum,justification?:string)",
+          "- read_image(file_path*:string)",
+          "- send_message(agent*:string,message*:string)",
+          "- skill(name*:string)",
+          "- subagent(description*:string,name?:string,prompt*:string)",
+          "- subagent_fork(description*:string,name?:string,prompt*:string)",
+          "- synthetic_hidden_a()",
+          "- synthetic_hidden_b()",
+          "- todo_write(todos*:array<object>)",
+          "- update_goal(goal_id*:string,revision*:number,action*:enum,objective?:string,max_goal_rounds?:number,blocked_reason?:string)",
+          "- wait_agent(timeout_ms?:integer)",
+          "- web_fetch(url*:string)"
+        ],
+        "restoreMarker": true,
+        "serializedLength": 38863
+      }
+    ],
+    "results": [
+      {
+        "isError": false,
+        "marker": "CANONICAL_VALUE_KEPT",
+        "count": 20000,
+        "valueSummaryLength": 20000,
+        "contentLengths": [
+          4000
+        ]
+      }
+    ],
+    "failures": [],
+    "startedAt": "2026-12-29T03:53:54.774Z",
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "finishedAt": "2026-12-29T03:53:55.014Z"
+  },
+  "stdoutTail": "HARNESS_DONE",
+  "stderrTail": ""
+}
