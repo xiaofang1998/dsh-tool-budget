@@ -1,3 +1,4 @@
+import { compactAssembly, installStreamGuard, previewProgram } from './src/ptc.js'
 /**
  * @local/dsh-tool-budget
  * Progressive Native-tool disclosure and immediate text-result pruning for
@@ -7,7 +8,7 @@ import { resolveConfig } from './src/config.js'
 import { charLength } from './src/catalog.js'
 import { classifyRoot, createDisclosure } from './src/disclosure.js'
 import {
-  buildPrunedText, displayedText, hasSpillNotice, pruneEligibility,
+  META_TOOLS, buildPrunedText, displayedText, hasSpillNotice, pruneEligibility,
   resultCap, withPrunedContent,
 } from './src/prune.js'
 import { createSnapshotStore, defaultStorageDir } from './src/store.js'
@@ -30,10 +31,10 @@ export function apply(ctx, rawConfig = {}) {
     maxRetentionBytes: config.max_retention_bytes,
   })
   const states = new Map()
-  const restorable = new Set()
   const stats = { pruned: 0, charsIn: 0, charsOut: 0 }
   let disposed = false
   let reconciling = false
+  let pending = false
 
   const warn = message => {
     try {
@@ -43,53 +44,50 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
+  const readablePrograms = new WeakSet()
+  if (config.mode === 'auto') {
+    ctx.on('system-prompt/assemble', async (assembly, context, next) => {
+      const result = config.disclosure_enabled && config.compact_ptc_sdk
+        ? await compactAssembly(assembly, context, next) : await next()
+      const agent = context?.toolStep?.agent
+      if (agent) {
+        readablePrograms.delete(agent)
+        if (result?.sections?.some(s => s.name === 'tools:sdk' && /^tools\.read: \(args: /m.test(s.text))) {
+          readablePrograms.add(agent)
+        }
+      }
+      return result
+    }, { global: true })
+  }
+  if (config.retry_malformed_text) installStreamGuard(ctx, warn)
+
   // Startup cleanup only; a missing directory is created on first write.
   void store.prune().catch(error => warn(`could not prune snapshots: ${String(error?.message ?? error)}`))
 
-  function refreshAll() {
-    if (disposed || reconciling) return
-    reconciling = true
-    try {
-      for (const state of states.values()) {
-        if (state.disclosure === null) continue
-        try {
-          state.disclosure.refresh()
-        } catch (error) {
-          warn(`could not reconcile tools for agent ${String(state.agent.id)}: ${String(error?.message ?? error)}`)
-        }
-      }
-    } finally {
-      reconciling = false
+  // An Agent can outlive several root registries. Only the mount owns effects.
+  function unmount(state) {
+    const mount = state.mount
+    if (!mount) return
+    state.mount = null
+    for (const dispose of mount.disposers.reverse()) {
+      try { dispose() } catch { /* scope already unwinding */ }
+    }
+    try { mount.disclosure?.dispose() } catch (error) {
+      warn(`could not lift restriction for agent ${state.agent.id}: ${String(error?.message ?? error)}`)
     }
   }
 
-  function attach(agent) {
-    if (disposed || !agent || typeof agent.id !== 'string') return
-    if (!agent.ctx?.tools) return
-    if (states.has(agent.id)) return
-    if (!config.disclosure_enabled && !config.pruning_enabled) return
-    let disclosure = null
-    if (config.disclosure_enabled) {
-      if (!agent.ctx.systemPrompt?.section) return
-      let initial
-      try {
-        initial = agent.ctx.tools.getAll(agent)
-      } catch (error) {
-        warn(`root unavailable for agent ${agent.id}: ${String(error?.message ?? error)}`)
-        return
-      }
-      const root = classifyRoot(initial)
-      if (root !== 'native') {
-        // PTC roots (and unavailable/empty roots) are left completely untouched.
-        if (config.mode === 'native') {
-          warn(`agent ${agent.id}: root offers "${root}" tools, not Native; tool-budget stays inactive`)
-        }
-        return
-      }
-      disclosure = createDisclosure(agent, config)
-      disclosure.refresh()
-    }
+  function bridgesVisible(entries) {
+    return (!config.disclosure_enabled || entries.some(t => t.name === 'tool_budget'))
+      && (!config.pruning_enabled || entries.some(t => t.name === 'tool_budget_restore'))
+  }
+
+  function mount(state) {
+    const { agent } = state
+    if (config.disclosure_enabled && !agent.ctx.systemPrompt?.section) return
+    const disclosure = config.disclosure_enabled ? createDisclosure(agent, config) : null
     const disposers = []
+    state.mount = { disclosure, disposers }
     try {
       if (disclosure !== null) {
         disposers.push(agent.ctx.tools.register(createBudgetTool({ config, controller: disclosure })))
@@ -111,29 +109,92 @@ export function apply(ctx, rawConfig = {}) {
       if (config.pruning_enabled) {
         // Pruning is enabled for this Agent only after its restore entry exists.
         disposers.push(agent.ctx.tools.register(createRestoreTool({ store, config })))
-        restorable.add(agent.id)
       }
+      // A preset allow-list can hide even our own registrations. Never hide
+      // tools or prune output unless the corresponding bridge can be called.
+      if (!bridgesVisible(agent.ctx.tools.getAll(agent))) {
+        unmount(state)
+        return
+      }
+      disclosure?.refresh()
     } catch (error) {
-      for (const dispose of disposers.reverse()) {
-        try { dispose() } catch { /* already unwound */ }
+      unmount(state)
+      throw error
+    }
+  }
+
+  function reconcile(state) {
+    const { agent } = state
+    const tools = agent.ctx?.tools
+    if (!tools) return unmount(state)
+    const entries = tools.getAll(agent)
+    let root = classifyRoot(entries.filter(t => !META_TOOLS.has(t?.name)))
+    const disclosure = state.mount?.disclosure
+    // A Native registry containing only hidden tools looks empty through
+    // our own restriction. Check registrations before tearing it down.
+    if (root === 'empty' && disclosure && bridgesVisible(entries)) {
+      for (const name of disclosure.known.keys()) {
+        if (!META_TOOLS.has(name) && (tools.getRegistration?.(name) ?? tools.getRegistration?.(name, agent))) {
+          root = 'native'
+          break
+        }
       }
-      restorable.delete(agent.id)
-      disclosure?.dispose()
-      warn(`could not attach plugin tools for agent ${agent.id}: ${String(error?.message ?? error)}`)
+    }
+    if (root !== 'native') {
+      if (config.mode === 'native' && state.root !== root) {
+        warn(`agent ${agent.id}: root offers "${root}" tools, not Native; tool-budget stays inactive`)
+      }
+      state.root = root
+      return unmount(state)
+    }
+    state.root = root
+    if (state.mount && !bridgesVisible(entries)) unmount(state)
+    if (!state.mount) mount(state)
+    else disclosure?.refresh()
+  }
+
+  function refreshAll() {
+    if (disposed) return
+    if (reconciling) {
+      pending = true
       return
     }
-    states.set(agent.id, { agent, disclosure, disposers })
+    reconciling = true
+    try {
+      // Registration and restriction changes emit tools/change synchronously.
+      // Coalesce them into one additional pass, even on a rejected mount.
+      for (let pass = 0; pass < 2; pass++) {
+        pending = false
+        for (const state of states.values()) {
+          try {
+            reconcile(state)
+          } catch (error) {
+            unmount(state)
+            warn(`could not reconcile tools for agent ${state.agent.id}: ${String(error?.message ?? error)}`)
+          }
+        }
+        if (!pending) break
+      }
+    } finally {
+      reconciling = false
+    }
+  }
+
+  function attach(agent) {
+    if (disposed || !agent || typeof agent.id !== 'string') return
+    if (!config.disclosure_enabled && !config.pruning_enabled) return
+    const previous = states.get(agent.id)
+    if (previous?.agent === agent) return
+    if (previous) detach(previous.agent)
+    states.set(agent.id, { agent, mount: null })
+    refreshAll()
   }
 
   function detach(agent) {
     const state = states.get(agent?.id)
-    if (state === undefined) return
+    if (!state || state.agent !== agent) return
     states.delete(agent.id)
-    restorable.delete(agent.id)
-    for (const dispose of state.disposers.reverse()) {
-      try { dispose() } catch { /* agent scope may already be unwinding */ }
-    }
-    state.disclosure?.dispose()
+    unmount(state)
   }
 
   function exitCodeOf(result) {
@@ -146,9 +207,14 @@ export function apply(ctx, rawConfig = {}) {
   async function postExecute(exec, result, next) {
     const decision = await next()
     if (disposed || !config.pruning_enabled) return decision
+    if (exec?.name === 'run_code' && readablePrograms.has(exec.agent)) {
+      return previewProgram(ctx, exec, result, decision, config.ptc_preview_chars, warn)
+    }
     const agentId = exec?.agent?.id
     // Only prune when this Agent owns a live restore entry.
-    if (typeof agentId !== 'string' || !restorable.has(agentId)) return decision
+    const state = states.get(agentId)
+    const active = state?.mount
+    if (!active || state.agent !== exec.agent) return decision
     if (!pruneEligibility(exec, result, decision, config)) return decision
     const cap = resultCap(config, exec.name)
     if (!cap) return decision
@@ -168,6 +234,7 @@ export function apply(ctx, rawConfig = {}) {
       warn(`kept ${exec.name} result unpruned: ${String(error?.message ?? error)}`)
       return decision
     }
+    if (state.mount !== active) return decision
     const plan = buildPrunedText(text, cap, snapshot.id, { exitCode: exitCodeOf(result) })
     if (!plan.changed) return decision
     stats.pruned += 1
@@ -188,10 +255,11 @@ export function apply(ctx, rawConfig = {}) {
   }, { global: true })
   ctx.on('tools/change', refreshAll, { global: true })
   ctx.on('session/event', (session, event) => {
-    const state = states.get(session?.id)
-    if (state === undefined || state.disclosure === null) return
+    if (event.type === 'agent-preset/selected') refreshAll()
+    const disclosure = states.get(session?.id)?.mount?.disclosure
+    if (!disclosure) return
     try {
-      state.disclosure.onSessionEvent(event)
+      disclosure.onSessionEvent(event)
     } catch (error) {
       warn(`could not apply a promotion boundary: ${String(error?.message ?? error)}`)
     }

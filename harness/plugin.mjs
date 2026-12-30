@@ -127,6 +127,25 @@ export function apply(ctx) {
         if (mode === 'ptc') {
           if (!(tools.length === 1 && tools[0] === 'run_code')) fail(`PTC request should offer only run_code, got ${JSON.stringify(tools)}`)
           if (entry.hasDisclosurePrompt || entry.hasCatalogEntry) fail('disclosure surfaced in a PTC request')
+          if (index === 0) {
+            yield* toolChunks([{ id:'ptc_long', name:'run_code', args:JSON.stringify({
+              description:'Show long output', code:"inspect(Array.from({length:2000},(_,i)=>'row-'+i+'-example').join('\\n'))"
+            }) }])
+            return
+          }
+          const text = options.messages.filter(m=>m.role==='tool').flatMap(m=>m.content).map(b=>b.text).join('\n')
+          if (index === 1) {
+            const locator = /Full formatted result stored at: (.+?)\. Use read/.exec(text)?.[1]
+            if (!locator || text.length > 12500 || text.includes('row-1000-example')) {
+              fail('missing bounded PTC preview: ' + text.length + ' chars ' + text.slice(-120))
+            } else {
+              yield* toolChunks([{id:'ptc_recover',name:'run_code',args:JSON.stringify({
+                description:'Read a middle line',code:'const r=await tools.read({file_path:'+JSON.stringify(locator)+',offset:1001,limit:1});inspect(r.lines[0].text)'
+              })}])
+              return
+            }
+          }
+          if (!text.includes('row-1000-example')) fail('recovering a middle line failed')
           report.results.push({ ptc: true, tools })
           yield* textChunks('PTC_DONE')
           return

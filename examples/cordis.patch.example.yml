@@ -8,6 +8,9 @@
     disclosure_enabled: true
     pruning_enabled: true
     mode: auto
+    compact_ptc_sdk: true
+    ptc_preview_chars: 12000
+    retry_malformed_text: true
     max_catalog_chars: 3000
     max_catalog_line_params: 8
     max_promoted_tools: 6

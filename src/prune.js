@@ -148,7 +148,7 @@ export function buildPrunedText(text, cap, snapshotId, options = {}) {
   const original = charLength(text)
   if (original <= cap) return { changed: false, text, marker: '', original, keptHead: original, keptTail: 0 }
   const exitCode = Number.isInteger(options.exitCode) ? options.exitCode : null
-  const marker = markerFor(original, snapshotId, exitCode)
+  const marker = options.marker ?? markerFor(original, snapshotId, exitCode)
   const usable = cap - charLength(marker)
   if (usable <= 0) {
     // Config minimum 256 makes this unreachable for the default marker; stay honest if reused with a smaller cap.
@@ -158,7 +158,7 @@ export function buildPrunedText(text, cap, snapshotId, options = {}) {
   let textOut = null
   let keptHead = 0
   let keptTail = 0
-  if (exitCode !== null && exitCode !== 0) {
+  if (options.keepErrors || (exitCode !== null && exitCode !== 0)) {
     const head = Math.floor(usable * 0.3)
     const tail = Math.floor(usable * 0.2)
     const fixed = usable - head - tail

@@ -1,10 +1,14 @@
 # @local/dsh-tool-budget
 
-版本 0.1.2。为 DeepSeek Harness 提供原生（Native）工具的渐进披露、单条文本结果的即时裁剪，以及原始模型可见文本的回读。
+为 DeepSeek Harness 减少每步发送的工具说明和长文本结果。**v0.2.0** 默认按当前 Agent 的工具集自动选择处理方式。
 
-- 披露：未常驻的工具不再声明完整 schema，系统提示只列出紧凑目录；模型用 `tool_budget` 搜索、分页、查看或临时提升工具。
-- 裁剪：超长结果在 `tools/post-execute` 阶段替换为带恢复标记的节选；规范化 `value`、错误状态和元数据保持不变，原始文本可在保留期内分页回读。
-- 只使用公开扩展点：`agent/created`、`agent.ctx.tools.register/restrict/getAll/get`、`agent.ctx.systemPrompt.section`、`tools/post-execute`、`tools/change`、`session/event`。不修改 DSH core、其他插件或 profile。
+| 工具模式 | 模型看到的工具 | 如何取回原文 |
+| --- | --- | --- |
+| Native | 常驻工具、紧凑目录。用 `tool_budget` 搜索并临时提升隐藏工具 | 用 `tool_budget_restore` 分页读取当前 Agent 的快照 |
+| PTC | 保留宿主的 `run_code` 入口，精简 SDK 声明，不额外注册 Native 元工具 | 当步可用 `tools.read` 且宿主成功保存原文时，按预览中的路径回读 |
+| 暂无工具 | 等待工具集就绪 | 无需手动重载 |
+
+本版修复了初始工具集为空、PTC 切换至 Native 时漏挂，以及切出 Native 时残留限制和目录的问题。工具变更时会重新核对每个 Agent。可与 [Task Gate](https://github.com/xiaofang1998/dsh-task-gate) 和 [Codex Memory](https://github.com/xiaofang1998/dsh-codex-memory) 独立搭配。
 
 已验证环境：DeepSeek Harness Desktop 自带的 0.4.0-rc.1 headless 宿主，隔离 `DSH_HOME`，脚本模拟模型，无真实模型调用。实际的 Desktop 图形会话和真实模型费用不在验证范围内。
 
@@ -17,7 +21,7 @@
 - 新出现的继承工具在下一次 `tools/change` 同步对账时被隐藏；已被提供者撤回的提升工具会在对账时从缓存与提升表中移除，不再报告为可调用。
 - 系统提示中的整个披露段（标题、说明、目录、回读提示）不超过 `max_catalog_chars`。
 - 目录先容纳完整工具名，再按剩余预算安排签名与用途；`priority_tools` 排在最前。预算不足时减少条目并给出剩余数量与一次 `search`/`list` 提示，不再输出重复的残缺名称。`allow_implicit_describe: true` 时才会附上折叠后的描述。
-- 只对 `getAll(agent)` 中不含 `run_code` 的根生效。PTC 根（只提供 `run_code`）完全跳过：不注册限制、不注册元工具、不注入目录、不裁剪嵌套程序结果。`mode: "auto"` 静默跳过；`mode: "native"` 额外记录一条警告。
+- Native 根使用渐进披露和原文恢复。PTC 保留唯一外层入口 `run_code`，不注册元工具、不改变内部参数或返回值。
 
 工具 `tool_budget` 的动作：
 
@@ -39,7 +43,7 @@
 
 同时提升数量超过 `max_promoted_tools` 时淘汰最早提升的工具并如实报告。`max_promoted_tools: 0` 表示禁用提升，`promote` 返回失败原因。提升后会在同一次调用中同步应用限制并核对注册表；工具若已不在根中则失败，并恢复原提升集合、顺序与可见性。提供者撤回的工具会在对账时从缓存和提升表中清除；可见性按当前根的声明判断，常驻工具被卸载后不再报告为可调用。
 
-### 裁剪
+### Native 结果裁剪
 
 只处理同时满足以下条件的结果：`kind: "accept"`、`isError` 不为 true、非 `run_code`、非本插件元工具、非嵌套 PTC 调用（`exec.parent` 不存在）、内容全部为文本块、调用方是 Agent，且属于该 Agent 拥有回读入口的调用。
 
@@ -68,16 +72,16 @@
 
 `tool_budget_restore` 的 `offset` 默认 0，`limit` 默认 4000、最大 20000，按 Unicode 码点分页。只有 `pruning_enabled` 为 true 且该 Agent 的恢复工具注册成功后，才会裁剪该 Agent 的结果。
 
-### 功能开关相互独立
+### Native 功能开关
 
 | `disclosure_enabled` | `pruning_enabled` | 结果 |
 | --- | --- | --- |
-| false | false | 不注册任何工具或事件处理器 |
+| false | false | 不注册 Native 元工具，不启用披露或裁剪 |
 | false | true | 只注册 `tool_budget_restore` 并启用裁剪；不隐藏、不注入目录 |
 | true | false | 只启用披露与 `tool_budget`；不注册恢复工具、不裁剪 |
 | true | true | 同时启用；恢复工具随披露一同装载 |
 
-`enabled: false` 时插件在入口直接返回。
+`retry_malformed_text` 独立控制异常响应重试。要一并关闭所有功能，设置 `enabled: false`。
 
 ## 配置
 
@@ -88,7 +92,10 @@
 | `enabled` | `true` | 总开关 |
 | `disclosure_enabled` | `true` | 渐进披露 |
 | `pruning_enabled` | `true` | 结果裁剪与回读 |
-| `mode` | `auto` | `auto` 静默跳过非 Native 根；`native` 额外警告 |
+| `mode` | `auto` | `auto` 适配 Native 与 PTC，`native` 跳过 PTC 的 SDK 精简和预览 |
+| `compact_ptc_sdk` | `true` | 在 `auto` 下配合披露开关精简 PTC SDK |
+| `ptc_preview_chars` | `12000` | 在 `auto` 下配合裁剪开关控制外层文本预览，设为 0 关闭，非零值至少 1024 |
+| `retry_malformed_text` | `true` | 对特定损坏或空答复最多重试一步，可能增加一次模型请求 |
 | `max_catalog_chars` | `3000` | 整个披露段的上限，含标题、说明、目录与回读提示 |
 | `max_catalog_line_params` | `8` | 每行显示的参数个数，`0` 表示只显示参数总数 |
 | `max_promoted_tools` | `6` | 同时提升上限；`0` 禁用提升 |
@@ -138,12 +145,14 @@
 }
 ```
 
-随后在该 profile 目录安装依赖（DSH Desktop 的“添加插件”会完成这一步；手工可用它自带的 `dsh plugin --profile <name> add ...`）。默认配置即可工作。要覆盖配置，在同目录 `cordis.patch.yml` 追加示例文件里的行，或直接改 bundle 行的 `config`。例如只开启裁剪：
+随后在该 profile 目录安装依赖（DSH Desktop 的“添加插件”会完成这一步；手工可用它自带的 `dsh plugin --profile <name> add ...`）。默认配置即可工作。要覆盖配置，在同目录 `cordis.patch.yml` 追加示例文件里的行，或直接改 bundle 行的 `config`。例如仅启用 Native 裁剪，关闭独立的异常响应重试。
 
 ```yaml
 - id: tool-budget
   name: '@local/dsh-tool-budget'
   config:
+    mode: native
+    retry_malformed_text: false
     disclosure_enabled: false
     pruning_enabled: true
     storage_dir: C:/Users/<you>/.dsh/tool-budget/snapshots
@@ -153,7 +162,7 @@
 
 1. 从 profile 的 bundle 列表中移除 `@local/dsh-tool-budget`，删除 `dependencies` 中的 `link:` 行以及 `cordis.patch.yml` 中 id 为 `tool-budget` 的覆盖行。
 2. 重载插件或重启 Desktop。插件卸载时会撤销自己安装的限制；之后所有继承工具重新可见。
-3. 可删除 `$DSH_HOME/tool-budget/snapshots`（或自定义 `storage_dir`）中的 `<24位hex>.json` 快照。该目录之外的文件不会被本插件写入或清理。
+3. 可删除 `$DSH_HOME/tool-budget/snapshots`（或自定义 `storage_dir`）中的 `<24位hex>.json` 快照。PTC 原文由宿主的 spillStore 管理，保留策略独立于 Native 快照。
 
 不要把本插件加入日常 profile 做试验。先用独立 profile 或下面的隔离 harness 验证。
 
@@ -162,7 +171,7 @@
 前置：Node 24.4+（测试用到 `fs.mkdtempDisposableSync`），以及 Desktop 自带的 0.4.0-rc.1 运行时。以下命令在插件目录执行。
 
 ```powershell
-node --test                          # 53 项单元与回归测试
+node --test                          # 单元与回归测试
 node harness/run.mjs                 # Native 根，隔离 headless
 node harness/run-ptc.mjs             # PTC 根，隔离 headless
 node bench/compare.mjs               # 用仓库内修复前后数据生成 results/benchmarks.md
@@ -179,10 +188,10 @@ node bench/compare.mjs               # 用仓库内修复前后数据生成 resu
 
 `harness/` 与 `test-utils/` 是测试资产，不是运行时依赖。
 
-### 实测结果
+### v0.1 系列历史实测
 
-- 当前 `node --test` 共 53 项测试：全部通过。
-- 下列 Native/PTC 与四组对照为该版本发布前的实测存档，数据位于 `results/`。
+以下存档早于 v0.2.0 的 PTC 预览功能，数据位于 `results/`。当前行为可通过 `npm run verify:ptc` 复测。
+
 - Native 隔离 headless：通过。首个请求声明 10 个工具，系统提示含不超过预算的披露段，目录不重复列出已声明工具；未提升工具直接调用得到错误结果；`next-step` 提升只在紧邻下一步声明；20,000 字符结果被裁到 4,000 字符（测试配置），规范化 `value.summary` 仍为 20,000 字符，回读工具返回完整原文。
 - PTC 隔离 headless：通过。请求只声明 `run_code`，没有披露段、`tool_budget`、`tool_budget_restore`，也没有裁剪任何程序调用结果。
 
@@ -211,7 +220,7 @@ node bench/compare.mjs               # 用仓库内修复前后数据生成 resu
 ## 已知限制与未验证部分
 
 - 只能折叠继承工具；Agent/PTC 自己注册的工具不受限制。
-- PTC 根完全不做披露或裁剪；`run_code` 内部的返回值和嵌套调用保持原样。
+- PTC 仅在宿主提供可回读存储且当步 SDK 有 `read` 时才缩短外层纯文本。
 - 被别处限制隐藏的工具无法逐个核对是否仍被提供；目录可能短暂保留“最后观察到的隐藏定义”，提升时会重新验证并失败。
 - `tools/post-execute` 之后还有 `finalizeContent`；若其他工具或策略在之后重写内容，本插件无法拦截。
 - 失败路径（如取消）可能不经过 `tools/post-execute`，这类结果不裁剪。
@@ -231,3 +240,10 @@ node bench/compare.mjs               # 用仓库内修复前后数据生成 resu
 8. `tool_budget` 增加 `search`、分页 `list`（`query`/`offset`/`limit`），返回完整名称。
 9. `max_promoted_tools: 0` 时拒绝提升。
 10. `next-step` 提升跨轮按轮次与步骤回收，本轮结束仍会失效。
+
+## PTC 与异常响应恢复（DSH 0.4.0-rc.1）
+
+- `compact_ptc_sdk: true` 在 auto 模式下随 disclosure_enabled 启用。保留工具说明、参数类型与常规返回类型，省略字段注释，超过 1600 字符的返回类型显示为 unknown。未识别的声明原样保留。同一 Agent 只缓存最近一份完全相同的目录。重复对象类型在说明中共享别名，所有工具仍由宿主注册。
+- `ptc_preview_chars: 12000` 在 auto 模式下随 pruning_enabled 启用，设为 0 关闭。仅处理成功的外层 run_code 纯文本。先用官方 spillStore 保存，预览附回读路径。图片、已有回读提示、错误、嵌套调用或存储失败均原样保留。保留期由宿主管理。大于 4800 字的密集搜索结果在能缩短至少 20% 时也可触发预览。连续命中按文件合并，显式分隔的多文件输出共享预算，带行号的代码可附定位提示。行号和符号由本次结果启发式识别。支持以空格、冒号或制表符分隔行号的输出，以及重排行号的多文件和 DSH 的 path 标记。连续的绝对路径清单会提取公共目录，保留文件名、顺序和附带信息。若清单仍超出预算，回退到含绝对路径的预览，避免片段丢失公共目录。
+- `retry_malformed_text: true` 独立于 Task Gate 的 observe 设置。仅当正常 stop 没有真实工具调用，且正文出现连续 24 个结束标签加伪参数，或整段为至少 64 个结束标签，或正文以缺少开头的 DSML 调用残片收尾并同时出现 code 和 description 参数时，在提交前重试该步一次。若正常 stop 有正数输出 token、仅含已结束的推理块且未调用工具，也复用同一步的一次重试额度。只看块类型和计数，不读取推理内容。再次损坏或仍无答复时报告错误。正常回答和真实调用不增加请求。此机制在回复结束后判定，不能缩短第一次生成损坏文本的等待。设为 false 关闭，完全关闭插件用 enabled: false。
+- 运行 npm run verify:ptc 验证唯一外层入口、长输出预览和中间行回读。

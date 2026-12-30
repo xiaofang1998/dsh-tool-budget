@@ -8,6 +8,9 @@ export const DEFAULT_CONFIG = Object.freeze({
   enabled: true,
   disclosure_enabled: true,
   pruning_enabled: true,
+  ptc_preview_chars: 12000,
+  compact_ptc_sdk: true,
+  retry_malformed_text: true,
   mode: 'auto',
   max_catalog_chars: 3000,
   max_catalog_line_params: 8,
@@ -73,7 +76,7 @@ export function resolveConfig(input = {}) {
   }
   const raw = { ...DEFAULT_CONFIG, ...input }
   if (!MODES.has(raw.mode)) {
-    throw new TypeError(`dsh-tool-budget: mode must be "auto" or "native"; PTC roots are intentionally left untouched`)
+    throw new TypeError(`dsh-tool-budget: mode must be "auto" or "native"`)
   }
   if (!SCOPES.has(raw.promote_scope)) {
     throw new TypeError('dsh-tool-budget: promote_scope must be one of turn, next-step, session, ttl')
@@ -118,6 +121,9 @@ export function resolveConfig(input = {}) {
     enabled: boolean('enabled', raw.enabled),
     disclosure_enabled: boolean('disclosure_enabled', raw.disclosure_enabled),
     pruning_enabled: boolean('pruning_enabled', raw.pruning_enabled),
+    ptc_preview_chars: raw.ptc_preview_chars === 0 ? 0 : integer('ptc_preview_chars', raw.ptc_preview_chars, 1024),
+    compact_ptc_sdk: boolean('compact_ptc_sdk', raw.compact_ptc_sdk),
+    retry_malformed_text: boolean('retry_malformed_text', raw.retry_malformed_text),
     mode: raw.mode,
     max_catalog_chars: integer('max_catalog_chars', raw.max_catalog_chars, 64, 200000),
     max_catalog_line_params: integer('max_catalog_line_params', raw.max_catalog_line_params, 0, 256),

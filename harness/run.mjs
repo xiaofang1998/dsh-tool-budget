@@ -167,7 +167,7 @@ try {
 check(capture.status === 0, `harness process exited with ${String(capture.status)} (signal ${String(capture.signal)})`)
 check(capture.stdout.includes(scenario === 'ptc' ? 'PTC_DONE' : 'HARNESS_DONE'), 'final assistant text did not match the scenario')
 if (report !== null) {
-  check(Array.isArray(report.requests) && report.requests.length === (scenario === 'ptc' ? 1 : 5), `expected ${scenario === 'ptc' ? 1 : 5} conversation requests, got ${report.requests?.length}`)
+  check(Array.isArray(report.requests) && report.requests.length === (scenario === 'ptc' ? 3 : 5), `expected ${scenario === 'ptc' ? 3 : 5} conversation requests, got ${report.requests?.length}`)
   check(Array.isArray(report.failures) && report.failures.length === 0, `harness assertions failed: ${JSON.stringify(report.failures)}`)
   check(report.turnEnd?.kind === 'completed', `turn did not complete: ${JSON.stringify(report.turnEnd)}`)
   const first = report.requests?.[0]

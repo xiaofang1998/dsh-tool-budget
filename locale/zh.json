@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "工具预算",
-    "description": "为 Native 工具提供渐进披露和单条文本结果的即时裁剪，并允许分层回读原文。默认两项都开启：未常驻的工具不再声明完整 schema，只在系统提示中保留紧凑目录，模型用 tool_budget 搜索、查看和临时提升工具；超长文本结果在保留错误与元数据的前提下替换为带恢复标记的节选，由 tool_budget_restore 在保留期内分页回读。默认结果上限为 8000 个 Unicode 码点（pwsh、bash 为 6000），默认 read 保持原样。原始文本以未加密 JSON 快照保存在 $DSH_HOME/tool-budget/snapshots，默认保留 72 小时、总容量 64 MiB；快照属于当前本机会话的磁盘明文，不是额外的保密边界。不修改 DSH core、其他插件或 profile。仅适用于 Native 根，不适用于只提供 run_code 的 PTC 根；需 DSH ^0.4.0-rc.1 与 Node.js 22 或更新版本。"
+    "description": "按 Agent 工具集自动适配 Native 和 PTC。Native 用紧凑目录、临时提升和可回读的文本节选控制上下文，快照为本地明文，默认保留 72 小时、总计 64 MiB。PTC 精简 SDK 声明，保留 run_code，宿主成功存储且可回读时提供长输出预览。特定异常响应默认最多重试一次。"
   }
 }

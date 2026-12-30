@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-tool-budget",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Progressive Native-tool disclosure and immediate text-result pruning for DeepSeek Harness, with original-result recovery.",
+  "description": "Native tool disclosure and recoverable result previews for DeepSeek Harness, with compact PTC SDK prompts and run_code previews.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -57,7 +57,11 @@
     "harness",
     "bench",
     "examples",
-    "results"
+    "results/benchmarks.md",
+    "results/review-results-before.json",
+    "results/review-results-after.json",
+    "results/runtime-verification.json",
+    "results/runtime-verification-ptc.json"
   ],
   "dsh": {
     "bundle": {
